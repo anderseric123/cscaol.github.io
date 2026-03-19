@@ -1,0 +1,1117 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>煤炭监控面板</title>
+  <style>
+    :root {
+      --bg: #061422;
+      --bg-soft: rgba(12, 35, 58, 0.78);
+      --panel: rgba(10, 31, 52, 0.82);
+      --panel-strong: rgba(9, 27, 46, 0.94);
+      --line: rgba(141, 204, 255, 0.18);
+      --text: #ebf5ff;
+      --muted: #8ea9c7;
+      --teal: #54d2ff;
+      --cyan: #00f0ff;
+      --amber: #ffcb6b;
+      --rose: #ff7f96;
+      --lime: #9dff9a;
+      --shadow: 0 24px 80px rgba(0, 0, 0, 0.35);
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      color: var(--text);
+      font-family: "Avenir Next", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+      background:
+        radial-gradient(circle at top left, rgba(0, 198, 255, 0.18), transparent 28%),
+        radial-gradient(circle at top right, rgba(84, 210, 255, 0.16), transparent 24%),
+        linear-gradient(160deg, #04101d 0%, #071a2c 55%, #03111c 100%);
+      overflow-x: hidden;
+    }
+
+    body::before {
+      content: "";
+      position: fixed;
+      inset: 0;
+      background-image:
+        linear-gradient(rgba(84, 210, 255, 0.05) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(84, 210, 255, 0.05) 1px, transparent 1px);
+      background-size: 48px 48px;
+      mask-image: radial-gradient(circle at center, rgba(0, 0, 0, 1), transparent 88%);
+      pointer-events: none;
+    }
+
+    .shell {
+      width: min(1440px, calc(100vw - 32px));
+      margin: 0 auto;
+      padding: 28px 0 40px;
+      position: relative;
+      z-index: 1;
+    }
+
+    .hero,
+    .stat-card,
+    .workspace,
+    .snapshot-panel {
+      background: linear-gradient(180deg, rgba(12, 37, 62, 0.92), rgba(6, 20, 34, 0.92));
+      border: 1px solid var(--line);
+      box-shadow: var(--shadow);
+      backdrop-filter: blur(18px);
+    }
+
+    .hero {
+      padding: 28px 28px 24px;
+      border-radius: 28px;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .hero::after {
+      content: "";
+      position: absolute;
+      right: -80px;
+      top: -80px;
+      width: 260px;
+      height: 260px;
+      background: radial-gradient(circle, rgba(84, 210, 255, 0.26), transparent 70%);
+      pointer-events: none;
+    }
+
+    .eyebrow {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      padding: 8px 14px;
+      border-radius: 999px;
+      background: rgba(84, 210, 255, 0.12);
+      border: 1px solid rgba(84, 210, 255, 0.26);
+      color: var(--cyan);
+      font-size: 12px;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+    }
+
+    .hero h1 {
+      margin: 18px 0 12px;
+      font-size: clamp(34px, 4.2vw, 58px);
+      line-height: 1.02;
+      letter-spacing: -0.04em;
+    }
+
+    .hero p {
+      margin: 0;
+      max-width: 780px;
+      color: var(--muted);
+      font-size: 15px;
+      line-height: 1.7;
+    }
+
+    .meta-row,
+    .category-tabs,
+    .action-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-top: 18px;
+    }
+
+    .meta-pill,
+    .tab,
+    .action-link {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 10px 14px;
+      border-radius: 999px;
+      border: 1px solid rgba(141, 204, 255, 0.18);
+      background: rgba(255, 255, 255, 0.04);
+      color: var(--text);
+      text-decoration: none;
+      font-size: 13px;
+    }
+
+    .tab {
+      cursor: pointer;
+      transition: 180ms ease;
+    }
+
+    .tab.active {
+      background: linear-gradient(135deg, rgba(0, 240, 255, 0.18), rgba(84, 210, 255, 0.08));
+      border-color: rgba(84, 210, 255, 0.44);
+      color: #ffffff;
+    }
+
+    .stats {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 16px;
+      margin-top: 18px;
+    }
+
+    .stat-card {
+      border-radius: 22px;
+      padding: 18px 20px;
+    }
+
+    .stat-card span {
+      display: block;
+      color: var(--muted);
+      font-size: 12px;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+    }
+
+    .stat-card strong {
+      display: block;
+      margin-top: 12px;
+      font-size: 28px;
+      letter-spacing: -0.04em;
+    }
+
+    .stat-card small {
+      display: block;
+      margin-top: 8px;
+      color: var(--muted);
+      font-size: 13px;
+      line-height: 1.5;
+    }
+
+    .workspace {
+      margin-top: 18px;
+      padding: 18px;
+      border-radius: 30px;
+      display: grid;
+      grid-template-columns: 360px minmax(0, 1fr);
+      gap: 18px;
+    }
+
+    .indicator-column,
+    .focus-column {
+      min-width: 0;
+    }
+
+    .panel-title {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 14px;
+    }
+
+    .panel-title h2,
+    .panel-title h3 {
+      margin: 0;
+      font-size: 18px;
+      letter-spacing: -0.03em;
+    }
+
+    .panel-title span {
+      color: var(--muted);
+      font-size: 12px;
+    }
+
+    .indicator-list {
+      display: grid;
+      gap: 12px;
+      max-height: 920px;
+      overflow: auto;
+      padding-right: 4px;
+    }
+
+    .indicator-card {
+      border: 1px solid rgba(141, 204, 255, 0.1);
+      background: rgba(255, 255, 255, 0.03);
+      border-radius: 20px;
+      padding: 16px;
+      cursor: pointer;
+      transition: transform 180ms ease, border-color 180ms ease, background 180ms ease;
+    }
+
+    .indicator-card:hover,
+    .indicator-card.active {
+      transform: translateY(-2px);
+      border-color: rgba(84, 210, 255, 0.42);
+      background: rgba(84, 210, 255, 0.08);
+    }
+
+    .indicator-card .group {
+      font-size: 11px;
+      color: var(--cyan);
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+    }
+
+    .indicator-card h4 {
+      margin: 10px 0 8px;
+      font-size: 16px;
+      line-height: 1.35;
+    }
+
+    .indicator-meta {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 12px;
+    }
+
+    .indicator-value {
+      font-size: 28px;
+      letter-spacing: -0.05em;
+    }
+
+    .indicator-delta {
+      padding: 6px 10px;
+      border-radius: 999px;
+      font-size: 12px;
+      border: 1px solid transparent;
+    }
+
+    .indicator-delta.up {
+      color: var(--rose);
+      background: rgba(255, 127, 150, 0.12);
+      border-color: rgba(255, 127, 150, 0.24);
+    }
+
+    .indicator-delta.down {
+      color: var(--lime);
+      background: rgba(157, 255, 154, 0.1);
+      border-color: rgba(157, 255, 154, 0.2);
+    }
+
+    .indicator-delta.flat {
+      color: var(--amber);
+      background: rgba(255, 203, 107, 0.12);
+      border-color: rgba(255, 203, 107, 0.22);
+    }
+
+    .indicator-subtext {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      color: var(--muted);
+      font-size: 12px;
+    }
+
+    .sparkline {
+      width: 100%;
+      height: 54px;
+      display: block;
+      margin-top: 10px;
+    }
+
+    .focus-shell {
+      background: var(--panel-strong);
+      border: 1px solid var(--line);
+      border-radius: 28px;
+      padding: 20px;
+    }
+
+    .focus-head {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      gap: 16px;
+      align-items: start;
+    }
+
+    .focus-head h2 {
+      margin: 8px 0 0;
+      font-size: clamp(24px, 2.4vw, 42px);
+      letter-spacing: -0.05em;
+    }
+
+    .focus-head p {
+      margin: 12px 0 0;
+      color: var(--muted);
+      line-height: 1.7;
+      max-width: 720px;
+    }
+
+    .focus-badges {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-top: 12px;
+    }
+
+    .focus-badge {
+      padding: 8px 12px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(141, 204, 255, 0.18);
+      color: var(--text);
+      font-size: 12px;
+    }
+
+    .focus-hero-value {
+      text-align: right;
+    }
+
+    .focus-hero-value strong {
+      display: block;
+      font-size: clamp(34px, 3.8vw, 58px);
+      line-height: 1;
+      letter-spacing: -0.06em;
+    }
+
+    .focus-hero-value span {
+      display: block;
+      margin-top: 10px;
+      color: var(--muted);
+      font-size: 13px;
+    }
+
+    .focus-links {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: flex-end;
+      gap: 10px;
+      margin-top: 14px;
+    }
+
+    .focus-link {
+      padding: 10px 14px;
+      border-radius: 999px;
+      text-decoration: none;
+      font-size: 13px;
+      color: var(--text);
+      border: 1px solid rgba(141, 204, 255, 0.22);
+      background: rgba(255, 255, 255, 0.04);
+    }
+
+    #main-chart {
+      height: 460px;
+      margin-top: 16px;
+    }
+
+    .analysis-grid {
+      display: grid;
+      grid-template-columns: 1.1fr 0.9fr;
+      gap: 16px;
+      margin-top: 16px;
+    }
+
+    .analysis-card {
+      border-radius: 22px;
+      border: 1px solid rgba(141, 204, 255, 0.12);
+      background: rgba(255, 255, 255, 0.03);
+      padding: 18px;
+    }
+
+    .analysis-card h3 {
+      margin: 0 0 14px;
+      font-size: 16px;
+      letter-spacing: -0.03em;
+    }
+
+    .metric-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 12px;
+    }
+
+    .metric {
+      padding: 14px;
+      border-radius: 18px;
+      background: rgba(6, 20, 34, 0.72);
+      border: 1px solid rgba(141, 204, 255, 0.08);
+    }
+
+    .metric span {
+      display: block;
+      color: var(--muted);
+      font-size: 12px;
+    }
+
+    .metric strong {
+      display: block;
+      margin-top: 10px;
+      font-size: 22px;
+      letter-spacing: -0.04em;
+    }
+
+    .mover-list {
+      display: grid;
+      gap: 12px;
+    }
+
+    .mover-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      padding: 14px 16px;
+      border-radius: 18px;
+      background: rgba(6, 20, 34, 0.72);
+      border: 1px solid rgba(141, 204, 255, 0.08);
+    }
+
+    .mover-item strong {
+      display: block;
+      font-size: 14px;
+      line-height: 1.4;
+    }
+
+    .mover-item span {
+      display: block;
+      margin-top: 6px;
+      color: var(--muted);
+      font-size: 12px;
+    }
+
+    .mover-change {
+      font-size: 16px;
+      font-weight: 700;
+      letter-spacing: -0.03em;
+      white-space: nowrap;
+    }
+
+    .snapshot-panel {
+      margin-top: 18px;
+      padding: 18px;
+      border-radius: 28px;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      table-layout: fixed;
+    }
+
+    thead th {
+      padding: 14px 12px;
+      text-align: left;
+      font-size: 12px;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      border-bottom: 1px solid rgba(141, 204, 255, 0.12);
+    }
+
+    tbody td {
+      padding: 15px 12px;
+      border-bottom: 1px solid rgba(141, 204, 255, 0.08);
+      font-size: 14px;
+      color: var(--text);
+    }
+
+    tbody tr:hover {
+      background: rgba(84, 210, 255, 0.06);
+    }
+
+    .hint {
+      color: var(--muted);
+      font-size: 12px;
+      line-height: 1.6;
+    }
+
+    .placeholder {
+      padding: 18px;
+      border-radius: 18px;
+      background: rgba(255, 255, 255, 0.04);
+      color: var(--muted);
+      text-align: center;
+    }
+
+    @media (max-width: 1200px) {
+      .stats,
+      .analysis-grid,
+      .metric-grid,
+      .workspace {
+        grid-template-columns: 1fr;
+      }
+
+      .focus-head {
+        grid-template-columns: 1fr;
+      }
+
+      .focus-hero-value,
+      .focus-links {
+        text-align: left;
+        justify-content: flex-start;
+      }
+    }
+
+    @media (max-width: 720px) {
+      .shell {
+        width: min(100vw - 18px, 100%);
+        padding-top: 18px;
+      }
+
+      .hero,
+      .workspace,
+      .snapshot-panel,
+      .focus-shell {
+        border-radius: 22px;
+      }
+
+      .hero,
+      .workspace,
+      .snapshot-panel {
+        padding-left: 14px;
+        padding-right: 14px;
+      }
+
+      .hero h1 {
+        font-size: 34px;
+      }
+
+      .metric-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+
+      table {
+        min-width: 720px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="shell">
+    <section class="hero">
+      <div class="eyebrow">CCERA Weekly Monitor</div>
+      <h1>煤炭价格监控面板</h1>
+      <p id="hero-copy"></p>
+      <div class="meta-row" id="meta-row"></div>
+      <div class="category-tabs" id="category-tabs"></div>
+    </section>
+
+    <section class="stats" id="top-stats"></section>
+
+    <section class="workspace">
+      <div class="indicator-column">
+        <div class="panel-title">
+          <h2 id="list-title">指标列表</h2>
+          <span id="list-subtitle"></span>
+        </div>
+        <div class="indicator-list" id="indicator-list"></div>
+      </div>
+
+      <div class="focus-column">
+        <div class="focus-shell">
+          <div class="focus-head">
+            <div>
+              <div class="eyebrow" id="focus-eyebrow">Trend Focus</div>
+              <h2 id="focus-title"></h2>
+              <p id="focus-description"></p>
+              <div class="focus-badges" id="focus-badges"></div>
+            </div>
+            <div class="focus-hero-value">
+              <strong id="focus-value">--</strong>
+              <span id="focus-meta"></span>
+              <div class="focus-links">
+                <a class="focus-link" id="article-link" href="#" target="_blank" rel="noopener noreferrer">查看原文</a>
+                <a class="focus-link" id="image-link" href="#" target="_blank" rel="noopener noreferrer">查看原图</a>
+              </div>
+            </div>
+          </div>
+          <div id="main-chart"></div>
+
+          <div class="analysis-grid">
+            <div class="analysis-card">
+              <h3>指标读数</h3>
+              <div class="metric-grid" id="metric-grid"></div>
+            </div>
+            <div class="analysis-card">
+              <h3>本分类近期波动</h3>
+              <div class="mover-list" id="mover-list"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="snapshot-panel">
+      <div class="panel-title">
+        <h3 id="snapshot-title">分类快照</h3>
+        <span>缺失值以最近有效日期显示，断线代表 OCR 未能稳定识别该期数值。</span>
+      </div>
+      <div style="overflow:auto;">
+        <table>
+          <thead>
+            <tr>
+              <th style="width: 28%;">指标</th>
+              <th style="width: 14%;">最新值</th>
+              <th style="width: 14%;">环比</th>
+              <th style="width: 16%;">最近有效日期</th>
+              <th style="width: 12%;">覆盖率</th>
+              <th>来源</th>
+            </tr>
+          </thead>
+          <tbody id="snapshot-body"></tbody>
+        </table>
+      </div>
+    </section>
+  </div>
+
+  <script src="./echarts.min.js"></script>
+  <script src="./coal-monitor-data.js"></script>
+  <script>
+    const DATA = window.COAL_MONITOR_DATA;
+    const seriesByCategory = new Map();
+    DATA.categories.forEach((category) => {
+      seriesByCategory.set(
+        category.id,
+        DATA.series.filter((series) => series.categoryId === category.id)
+      );
+    });
+
+    const state = {
+      categoryId: DATA.categories[0]?.id,
+      seriesKey: seriesByCategory.get(DATA.categories[0]?.id)?.[0]?.key,
+    };
+
+    const chart = echarts.init(document.getElementById("main-chart"));
+
+    const elements = {
+      heroCopy: document.getElementById("hero-copy"),
+      metaRow: document.getElementById("meta-row"),
+      categoryTabs: document.getElementById("category-tabs"),
+      topStats: document.getElementById("top-stats"),
+      listTitle: document.getElementById("list-title"),
+      listSubtitle: document.getElementById("list-subtitle"),
+      indicatorList: document.getElementById("indicator-list"),
+      focusEyebrow: document.getElementById("focus-eyebrow"),
+      focusTitle: document.getElementById("focus-title"),
+      focusDescription: document.getElementById("focus-description"),
+      focusBadges: document.getElementById("focus-badges"),
+      focusValue: document.getElementById("focus-value"),
+      focusMeta: document.getElementById("focus-meta"),
+      articleLink: document.getElementById("article-link"),
+      imageLink: document.getElementById("image-link"),
+      metricGrid: document.getElementById("metric-grid"),
+      moverList: document.getElementById("mover-list"),
+      snapshotTitle: document.getElementById("snapshot-title"),
+      snapshotBody: document.getElementById("snapshot-body"),
+    };
+
+    function numberFormat(value) {
+      if (value === null || value === undefined || Number.isNaN(value)) {
+        return "--";
+      }
+      if (Math.abs(value) >= 1000) {
+        return value.toLocaleString("zh-CN", { maximumFractionDigits: 2 });
+      }
+      if (Math.abs(value) >= 100) {
+        return value.toLocaleString("zh-CN", { minimumFractionDigits: 0, maximumFractionDigits: 2 });
+      }
+      return value.toLocaleString("zh-CN", { minimumFractionDigits: 0, maximumFractionDigits: 2 });
+    }
+
+    function signed(value) {
+      if (value === null || value === undefined || Number.isNaN(value)) {
+        return "--";
+      }
+      const formatted = numberFormat(Math.abs(value));
+      if (value > 0) return `+${formatted}`;
+      if (value < 0) return `-${formatted}`;
+      return "0";
+    }
+
+    function coverageRate(series) {
+      const validCount = series.values.filter((item) => typeof item.value === "number").length;
+      return Math.round((validCount / Math.max(DATA.reportCount, 1)) * 100);
+    }
+
+    function latestValid(series) {
+      const valid = [...series.values].reverse().find((item) => typeof item.value === "number");
+      return valid || null;
+    }
+
+    function previousValid(series) {
+      const valid = series.values.filter((item) => typeof item.value === "number");
+      return valid.length >= 2 ? valid[valid.length - 2] : null;
+    }
+
+    function latestDelta(series) {
+      const latest = latestValid(series);
+      const previous = previousValid(series);
+      if (!latest || !previous) return null;
+      return latest.value - previous.value;
+    }
+
+    function seriesExtent(series) {
+      const values = series.values.map((item) => item.value).filter((item) => typeof item === "number");
+      if (!values.length) {
+        return { min: null, max: null, average: null };
+      }
+      const total = values.reduce((sum, item) => sum + item, 0);
+      return {
+        min: Math.min(...values),
+        max: Math.max(...values),
+        average: total / values.length,
+      };
+    }
+
+    function buildSparkline(series, color) {
+      const values = series.values.map((item) => item.value).filter((item) => typeof item === "number");
+      if (values.length < 2) {
+        return `<svg class="sparkline" viewBox="0 0 240 54"><text x="0" y="30" fill="rgba(142,169,199,0.8)" font-size="12">数据不足</text></svg>`;
+      }
+      const width = 240;
+      const height = 54;
+      const padding = 3;
+      const min = Math.min(...values);
+      const max = Math.max(...values);
+      const range = max - min || 1;
+      const path = values
+        .map((value, index) => {
+          const x = (index / (values.length - 1)) * (width - padding * 2) + padding;
+          const y = height - padding - ((value - min) / range) * (height - padding * 2);
+          return `${index === 0 ? "M" : "L"}${x.toFixed(2)},${y.toFixed(2)}`;
+        })
+        .join(" ");
+      return `
+        <svg class="sparkline" viewBox="0 0 ${width} ${height}" preserveAspectRatio="none">
+          <defs>
+            <linearGradient id="spark-fill-${series.key}" x1="0%" x2="0%" y1="0%" y2="100%">
+              <stop offset="0%" stop-color="${color}" stop-opacity="0.35"></stop>
+              <stop offset="100%" stop-color="${color}" stop-opacity="0"></stop>
+            </linearGradient>
+          </defs>
+          <path d="${path} L ${width - padding},${height - padding} L ${padding},${height - padding} Z" fill="url(#spark-fill-${series.key})"></path>
+          <path d="${path}" fill="none" stroke="${color}" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"></path>
+        </svg>
+      `;
+    }
+
+    function sortSeries(categorySeries) {
+      return [...categorySeries].sort((left, right) => {
+        const leftPoint = latestValid(left);
+        const rightPoint = latestValid(right);
+        return (rightPoint?.date || "").localeCompare(leftPoint?.date || "") || left.name.localeCompare(right.name, "zh-CN");
+      });
+    }
+
+    function summaryStats() {
+      const parsedSeries = DATA.series.length;
+      const categorySeries = seriesByCategory.get(state.categoryId) || [];
+      const coverageAverage = categorySeries.length
+        ? Math.round(categorySeries.reduce((sum, item) => sum + coverageRate(item), 0) / categorySeries.length)
+        : 0;
+      const richestSeries = [...DATA.series].sort((a, b) => coverageRate(b) - coverageRate(a))[0];
+      return [
+        {
+          label: "已解析周报",
+          value: `${DATA.reportCount} 期`,
+          hint: `${DATA.dateRange.start} 至 ${DATA.dateRange.end}`,
+        },
+        {
+          label: "监控指标",
+          value: `${parsedSeries} 个`,
+          hint: "覆盖煤价、库存、海运费、国际煤价、钢材与建材",
+        },
+        {
+          label: "当前分类覆盖率",
+          value: `${coverageAverage}%`,
+          hint: `${categorySeries.length} 个指标已进入当前视图`,
+        },
+        {
+          label: "最完整指标",
+          value: richestSeries ? richestSeries.name : "--",
+          hint: richestSeries ? `覆盖 ${coverageRate(richestSeries)}% 周报` : "暂无数据",
+        },
+      ];
+    }
+
+    function renderHero() {
+      elements.heroCopy.textContent = `${DATA.source.name} 周报图片已拆分成 ${DATA.series.length} 条可视化指标，当前覆盖 ${DATA.reportCount} 期周报。图中缺口会以断线展示，关键点位可直接跳回原文或原图复核。`;
+      elements.metaRow.innerHTML = [
+        `<div class="meta-pill">来源：<a href="${DATA.source.url}" target="_blank" rel="noopener noreferrer" style="color:var(--cyan); text-decoration:none;">${DATA.source.name}</a></div>`,
+        `<div class="meta-pill">区间：${DATA.dateRange.start} - ${DATA.dateRange.end}</div>`,
+        `<div class="meta-pill">说明：${DATA.source.note}</div>`,
+      ].join("");
+
+      elements.categoryTabs.innerHTML = DATA.categories
+        .map((category) => {
+          const active = category.id === state.categoryId ? "active" : "";
+          return `<button class="tab ${active}" data-category="${category.id}" type="button">${category.name}</button>`;
+        })
+        .join("");
+
+      elements.categoryTabs.querySelectorAll("[data-category]").forEach((button) => {
+        button.addEventListener("click", () => {
+          state.categoryId = button.dataset.category;
+          const nextSeries = sortSeries(seriesByCategory.get(state.categoryId) || [])[0];
+          state.seriesKey = nextSeries?.key;
+          render();
+        });
+      });
+    }
+
+    function renderTopStats() {
+      elements.topStats.innerHTML = summaryStats()
+        .map(
+          (item) => `
+            <article class="stat-card">
+              <span>${item.label}</span>
+              <strong>${item.value}</strong>
+              <small>${item.hint}</small>
+            </article>
+          `
+        )
+        .join("");
+    }
+
+    function renderIndicatorList() {
+      const category = DATA.categories.find((item) => item.id === state.categoryId);
+      const seriesList = sortSeries(seriesByCategory.get(state.categoryId) || []);
+      elements.listTitle.textContent = category?.name || "指标列表";
+      elements.listSubtitle.textContent = `${seriesList.length} 个指标`;
+
+      elements.indicatorList.innerHTML = seriesList
+        .map((series, index) => {
+          const latest = latestValid(series);
+          const delta = latestDelta(series);
+          const deltaClass = delta === null ? "flat" : delta > 0 ? "up" : delta < 0 ? "down" : "flat";
+          const deltaText = delta === null ? "待补数据" : `${delta > 0 ? "上行" : delta < 0 ? "下行" : "持平"} ${signed(delta)}`;
+          const active = series.key === state.seriesKey ? "active" : "";
+          const color = index % 3 === 0 ? "rgba(84, 210, 255, 1)" : index % 3 === 1 ? "rgba(255, 203, 107, 1)" : "rgba(157, 255, 154, 1)";
+          return `
+            <article class="indicator-card ${active}" data-series="${series.key}">
+              <div class="group">${series.group}</div>
+              <h4>${series.name}</h4>
+              <div class="indicator-meta">
+                <div class="indicator-value">${latest ? numberFormat(latest.value) : "--"}<span style="font-size:13px; color:var(--muted); margin-left:6px;">${series.unit}</span></div>
+                <div class="indicator-delta ${deltaClass}">${deltaText}</div>
+              </div>
+              <div class="indicator-subtext">
+                <span>${latest ? `最近有效：${latest.date}` : "暂无有效值"}</span>
+                <span>覆盖 ${coverageRate(series)}%</span>
+              </div>
+              ${buildSparkline(series, color)}
+            </article>
+          `;
+        })
+        .join("");
+
+      elements.indicatorList.querySelectorAll("[data-series]").forEach((card) => {
+        card.addEventListener("click", () => {
+          state.seriesKey = card.dataset.series;
+          render();
+        });
+      });
+    }
+
+    function renderFocus() {
+      const category = DATA.categories.find((item) => item.id === state.categoryId);
+      const categorySeries = sortSeries(seriesByCategory.get(state.categoryId) || []);
+      const series = categorySeries.find((item) => item.key === state.seriesKey) || categorySeries[0];
+      if (!series) {
+        elements.focusTitle.textContent = "暂无可视化指标";
+        elements.focusDescription.textContent = "当前分类还没有可展示的数据。";
+        elements.focusBadges.innerHTML = "";
+        elements.metricGrid.innerHTML = `<div class="placeholder">暂无数据</div>`;
+        elements.moverList.innerHTML = `<div class="placeholder">暂无数据</div>`;
+        elements.snapshotBody.innerHTML = "";
+        chart.clear();
+        return;
+      }
+      state.seriesKey = series.key;
+
+      const latest = latestValid(series);
+      const previous = previousValid(series);
+      const delta = latest && previous ? latest.value - previous.value : null;
+      const extent = seriesExtent(series);
+      const nonNullValues = series.values.filter((item) => typeof item.value === "number");
+      const lastTen = nonNullValues.slice(-10);
+      const recentAverage = lastTen.length
+        ? lastTen.reduce((sum, item) => sum + item.value, 0) / lastTen.length
+        : null;
+
+      elements.focusEyebrow.textContent = `${category?.name || ""} / ${series.group}`;
+      elements.focusTitle.textContent = series.name;
+      elements.focusDescription.textContent = `${series.name} 的周度走势，当前图表按 CCERA 周报图片拆表后生成。若某期 OCR 未能稳定识别，图中会保留断点并在卡片里显示最近有效日期。`;
+      elements.focusValue.textContent = latest ? `${numberFormat(latest.value)} ${series.unit}` : "--";
+      elements.focusMeta.textContent = latest
+        ? `最近有效值 ${latest.date}${delta !== null ? `，环比 ${signed(delta)} ${series.unit}` : ""}`
+        : "暂无有效值";
+
+      elements.articleLink.href = latest?.articleUrl || DATA.source.url;
+      elements.imageLink.href = latest?.imageUrl || DATA.source.url;
+      elements.articleLink.style.pointerEvents = latest ? "auto" : "none";
+      elements.imageLink.style.pointerEvents = latest ? "auto" : "none";
+      elements.articleLink.style.opacity = latest ? "1" : "0.45";
+      elements.imageLink.style.opacity = latest ? "1" : "0.45";
+
+      const badges = [
+        `覆盖率 ${coverageRate(series)}%`,
+        latest ? `最近有效日期 ${latest.date}` : "暂无有效日期",
+        latest && latest.date !== DATA.dateRange.end ? `晚于最新周报缺失 ${DATA.dateRange.end}` : "已覆盖最新周报",
+      ];
+      elements.focusBadges.innerHTML = badges.map((item) => `<div class="focus-badge">${item}</div>`).join("");
+
+      elements.metricGrid.innerHTML = [
+        { label: "区间最高", value: extent.max, unit: series.unit },
+        { label: "区间最低", value: extent.min, unit: series.unit },
+        { label: "近10期均值", value: recentAverage, unit: series.unit },
+        { label: "最近环比", value: delta, unit: series.unit, signed: true },
+      ]
+        .map((item) => {
+          const value = item.signed ? signed(item.value) : numberFormat(item.value);
+          return `
+            <div class="metric">
+              <span>${item.label}</span>
+              <strong>${value}${value !== "--" ? ` <small style="font-size:12px; color:var(--muted);">${item.unit}</small>` : ""}</strong>
+            </div>
+          `;
+        })
+        .join("");
+
+      const movers = categorySeries
+        .map((item) => ({ series: item, delta: latestDelta(item), latest: latestValid(item) }))
+        .filter((item) => item.latest && item.delta !== null)
+        .sort((left, right) => Math.abs(right.delta) - Math.abs(left.delta))
+        .slice(0, 4);
+
+      elements.moverList.innerHTML = movers.length
+        ? movers
+            .map((item) => {
+              const directionColor = item.delta > 0 ? "var(--rose)" : item.delta < 0 ? "var(--lime)" : "var(--amber)";
+              return `
+                <div class="mover-item">
+                  <div>
+                    <strong>${item.series.name}</strong>
+                    <span>${item.latest.date} · 最新值 ${numberFormat(item.latest.value)} ${item.series.unit}</span>
+                  </div>
+                  <div class="mover-change" style="color:${directionColor};">${signed(item.delta)}</div>
+                </div>
+              `;
+            })
+            .join("")
+        : `<div class="placeholder">当前分类暂无足够的环比变化数据。</div>`;
+
+      const xDates = series.values.map((item) => item.date);
+      const chartValues = series.values.map((item) => item.value);
+      const deltaValues = series.values.map((item, index) => {
+        const previousItem = [...series.values.slice(0, index)].reverse().find((point) => typeof point.value === "number");
+        if (typeof item.value !== "number" || !previousItem) return null;
+        return +(item.value - previousItem.value).toFixed(2);
+      });
+
+      chart.setOption({
+        backgroundColor: "transparent",
+        animationDuration: 900,
+        animationEasing: "cubicOut",
+        grid: { left: 44, right: 28, top: 48, bottom: 56 },
+        tooltip: {
+          trigger: "axis",
+          backgroundColor: "rgba(4, 18, 30, 0.92)",
+          borderColor: "rgba(84, 210, 255, 0.28)",
+          textStyle: { color: "#ebf5ff" },
+          valueFormatter: (value) => (value === null || value === undefined ? "--" : `${numberFormat(value)} ${series.unit}`),
+        },
+        xAxis: {
+          type: "category",
+          boundaryGap: false,
+          data: xDates,
+          axisLabel: { color: "rgba(235,245,255,0.68)", fontSize: 11 },
+          axisLine: { lineStyle: { color: "rgba(141,204,255,0.14)" } },
+          splitLine: { show: false },
+        },
+        yAxis: [
+          {
+            type: "value",
+            scale: true,
+            axisLabel: { color: "rgba(235,245,255,0.68)" },
+            splitLine: { lineStyle: { color: "rgba(141,204,255,0.08)" } },
+          },
+          {
+            type: "value",
+            scale: true,
+            axisLabel: { show: false },
+            splitLine: { show: false },
+          },
+        ],
+        series: [
+          {
+            type: "line",
+            name: series.name,
+            data: chartValues,
+            smooth: 0.24,
+            connectNulls: false,
+            symbolSize: 7,
+            itemStyle: { color: "#54d2ff" },
+            lineStyle: { width: 3, color: "#54d2ff" },
+            areaStyle: {
+              color: new echarts.graphic.LinearGradient(0, 0, 0, 1, [
+                { offset: 0, color: "rgba(84, 210, 255, 0.36)" },
+                { offset: 1, color: "rgba(84, 210, 255, 0)" },
+              ]),
+            },
+            emphasis: { focus: "series" },
+            markPoint: latest
+              ? {
+                  symbol: "circle",
+                  symbolSize: 14,
+                  itemStyle: { color: "#ffcb6b" },
+                  data: [{ xAxis: latest.date, yAxis: latest.value, name: "最近有效值" }],
+                  label: { show: false },
+                }
+              : undefined,
+          },
+          {
+            type: "bar",
+            name: "环比变化",
+            yAxisIndex: 1,
+            data: deltaValues,
+            barMaxWidth: 10,
+            itemStyle: {
+              color: (params) => {
+                const value = params.value;
+                if (value === null || value === undefined) return "rgba(141,204,255,0.15)";
+                return value >= 0 ? "rgba(255,127,150,0.24)" : "rgba(157,255,154,0.24)";
+              },
+            },
+          },
+        ],
+      });
+
+      renderSnapshot(categorySeries);
+    }
+
+    function renderSnapshot(categorySeries) {
+      const category = DATA.categories.find((item) => item.id === state.categoryId);
+      elements.snapshotTitle.textContent = `${category?.name || "分类"}快照`;
+      elements.snapshotBody.innerHTML = sortSeries(categorySeries)
+        .map((series) => {
+          const latest = latestValid(series);
+          const delta = latestDelta(series);
+          const source = latest
+            ? `<a href="${latest.articleUrl}" target="_blank" rel="noopener noreferrer" style="color:var(--cyan); text-decoration:none;">原文</a> / <a href="${latest.imageUrl}" target="_blank" rel="noopener noreferrer" style="color:var(--cyan); text-decoration:none;">原图</a>`
+            : `<span class="hint">暂无</span>`;
+          return `
+            <tr>
+              <td>${series.name}</td>
+              <td>${latest ? `${numberFormat(latest.value)} ${series.unit}` : "--"}</td>
+              <td>${delta === null ? "--" : `${signed(delta)} ${series.unit}`}</td>
+              <td>${latest ? latest.date : "--"}</td>
+              <td>${coverageRate(series)}%</td>
+              <td>${source}</td>
+            </tr>
+          `;
+        })
+        .join("");
+    }
+
+    function render() {
+      renderHero();
+      renderTopStats();
+      renderIndicatorList();
+      renderFocus();
+    }
+
+    render();
+    window.addEventListener("resize", () => chart.resize());
+  </script>
+</body>
+</html>
